@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🟡 Pac-Man Shortest Path Finder (DP-based)</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #000;
+            color: #fff;
+        }
+        canvas {
+            border: 1px solid #fff;
+            display: block;
+            margin: 20px auto;
+        }
+        #controls {
+            margin-bottom: 20px;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 0 10px;
+            background-color: #333;
+            color: #fff;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #555;
+        }
+    </style>
+</head>
+<body>
+    <h1>🟡 Pac-Man Shortest Path Finder (DP-based)</h1>
+    <div id="controls">
+        <button id="startBtn">Start Game</button>
+    </div>
+    <canvas id="gameCanvas" width="600" height="600"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const WIDTH = 600;
+        const HEIGHT = 600;
+        const ROWS = 20;
+        const COLS = 20;
+        const CELL = WIDTH / COLS;
+
+        // Colors
+        const BLACK = '#000000';
+        const WHITE = '#FFFFFF';
+        const YELLOW = '#FFFF00';
+        const BLUE = '#3296FF';
+        const RED = '#FF5050';
+        const GREEN = '#00FF00';
+
+        let maze = [];
+        let pacman = [];
+        let target = [];
+        let path = [];
+        let maxPath = 0;
+        let animationIndex = 0;
+        let animationInterval = null;
+
+        // Generate random maze
+        function generateMaze() {
+            maze = [];
+            for (let i = 0; i < ROWS; i++) {
+                maze[i] = [];
+                for (let j = 0; j < COLS; j++) {
+                    maze[i][j] = Math.random() < 0.75 ? 0 : 1; // 75% free, 25% walls
+                }
+            }
+        }
+
+        // Draw maze
+        function drawMaze() {
+            ctx.clearRect(0, 0, WIDTH, HEIGHT);
+            for (let i = 0; i < ROWS; i++) {
+                for (let j = 0; j < COLS; j++) {
+                    const x = j * CELL;
+                    const y = i * CELL;
+                    ctx.fillStyle = maze[i][j] === 0 ? WHITE : BLUE;
+                    ctx.fillRect(x, y, CELL, CELL);
+                    ctx.strokeStyle = BLACK;
+                    ctx.strokeRect(x, y, CELL, CELL);
+                }
+            }
+            // Draw target
+            ctx.fillStyle = RED;
+            ctx.beginPath();
+            ctx.arc(target[1] * CELL + CELL / 2, target[0] * CELL + CELL / 2, CELL / 3, 0, 2 * Math.PI);
+            ctx.fill();
+        }
+
+        // Draw path
+        function drawPath() {
+            ctx.fillStyle = GREEN;
+            for (const [x, y] of path) {
+                ctx.beginPath();
+                ctx.arc(y * CELL + CELL / 2, x * CELL + CELL / 2, CELL / 4, 0, 2 * Math.PI);
+                ctx.fill();
+            }
+        }
+
+        // Draw Pac-Man
+        function drawPacman(x, y) {
+            ctx.fillStyle = YELLOW;
+            ctx.beginPath();
+            ctx.arc(y * CELL + CELL / 2, x * CELL + CELL / 2, CELL / 2, 0, 2 * Math.PI);
+            ctx.fill();
+        }
+
+        // BFS shortest path with max path length
+        function shortestPathDP(start, target) {
+            const queue = [[start, [start]]];
+            const visited = new Set();
+            visited.add(start.toString());
+
+            while (queue.length > 0) {
+                const [[x, y], path] = queue.shift();
+                if (x === target[0] && y === target[1]) {
+                    return path;
+                }
+                const directions = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+                for (const [dx, dy] of directions) {
+                    const nx = x + dx;
+                    const ny = y + dy;
+                    if (nx >= 0 && nx < ROWS && ny >= 0 && ny < COLS && maze[nx][ny] === 0 && !visited.has([nx, ny].toString())) {
+                        if (path.length < maxPath) {
+                            visited.add([nx, ny].toString());
+                            queue.push([[nx, ny], [...path, [nx, ny]]]);
+                        }
+                    }
+                }
+            }
+            return [];
+        }
+
+        // Animation loop
+        function animate() {
+            drawMaze();
+            drawPath();
+            if (animationIndex < path.length) {
+                pacman = path[animationIndex];
+                animationIndex++;
+            }
+            drawPacman(pacman[0], pacman[1]);
+        }
+
+        // Start game
+        document.getElementById('startBtn').addEventListener('click', () => {
+            // User inputs via prompts
+            const region = parseInt(prompt("Choose region for Pac-Man:\n1 ⬜ Top-Left\n2 ⬜ Top-Right\n3 ⬜ Bottom-Left\n4 ⬜ Bottom-Right\nEnter region (1-4):"));
+            maxPath = parseInt(prompt("Enter max allowed path length:"));
+
+            const regionStarts = {
+                1: [1, 1],
+                2: [1, COLS - 2],
+                3: [ROWS - 2, 1],
+                4: [ROWS - 2, COLS - 2],
+            };
+            pacman = regionStarts[region] || [1, 1];
+
+            generateMaze();
+
+            // Random target
+            target = [Math.floor(Math.random() * ROWS), Math.floor(Math.random() * COLS)];
+            while (maze[target[0]][target[1]] === 1) {
+                target = [Math.floor(Math.random() * ROWS), Math.floor(Math.random() * COLS)];
+            }
+
+            path = shortestPathDP(pacman, target);
+            animationIndex = 0;
+
+            if (animationInterval) clearInterval(animationInterval);
+            animationInterval = setInterval(animate, 150);
+        });
+    </script>
+</body>
+</html>
